@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b18">
+<title>Face Attendance | حضور و غیاب</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(circle at 50% 40%,#102c49 0%,#071321 40%,#02060e 100%);color:#e8faff;font-family:Tahoma,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+.container{width:100%;max-width:430px;text-align:center}
+.logo{color:#37d9ff;font-size:15px;letter-spacing:3px;margin-bottom:12px}
+h1{font-size:25px;margin-bottom:10px}
+.subtitle{color:#829fb7;font-size:13px;margin-bottom:35px}
+.scanner{width:270px;height:270px;margin:auto;border-radius:50%;position:relative;overflow:hidden;border:3px solid #21d8ff;box-shadow:0 0 15px #00cfff,0 0 45px #007bff55,inset 0 0 30px #008cff55;background:#061629}
+#video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+.scanner-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#37d9ff;gap:12px}
+.face-icon{font-size:95px;filter:drop-shadow(0 0 12px #00cfff)}
+.status{margin:25px 0;font-size:14px;color:#45dfff;min-height:24px}
+.consent{display:flex;gap:9px;text-align:right;align-items:flex-start;color:#a7bfd1;font-size:12px;line-height:1.9;margin:20px 0}
+.consent input{margin-top:5px;accent-color:#16cfff;flex-shrink:0}
+button{width:100%;border:1px solid #27d9ff;border-radius:13px;padding:15px;color:white;background:linear-gradient(110deg,#0879b8,#064c88);font-size:15px;font-weight:bold;cursor:pointer;box-shadow:0 0 18px #008cff44;transition:.3s}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:hover:not(:disabled){box-shadow:0 0 25px #00cfff99}
+#stopBtn{margin-top:12px;background:#182b3d;border-color:#58758b}
+#preview{width:150px;display:none;border-radius:12px;border:2px solid #26d9ff;margin:20px auto}
+.footer{color:#526e84;font-size:11px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">FACE ID SYSTEM</div>
+  <h1>حضور و غیاب هوشمند</h1>
+  <p class="subtitle">سیستم تصویری ثبت حضور کلاس آنلاین</p>
+  <div class="scanner">
+    <video id="video" autoplay muted playsinline></video>
+    <div class="scanner-placeholder" id="placeholder">
+      <div class="face-icon">◎</div>
+      <span>آماده اسکن چهره</span>
+    </div>
+    
+  </div>
+  <div class="status" id="status">با اجازه شما، دوربین فعال و عکس فوراً ثبت می‌شود</div>
+  <label class="consent">
+    <input type="checkbox" id="consent">
+    <span>با فعال‌سازی دوربین موافقم. پس از تأیید مجوز دوربین، یک عکس فوراً به‌صورت خودکار ثبت می‌شود و برای بررسی حضور در اختیار مدیر و پشتیبانی قرار می‌گیرد.</span>
+  </label>
+  <button id="startBtn">فعال‌سازی دوربین و ثبت فوری عکس</button>
+  <button id="stopBtn" style="display:none">خاموش کردن دوربین</button>
+  <img id="preview" alt="پیش‌نمایش عکس ثبت‌شده">
+  <div class="footer">SECURE FACE ATTENDANCE SYSTEM</div>
+</div>
+<canvas id="canvas" style="display:none"></canvas>
+<script>
+const video=document.getElementById("video");
+const canvas=document.getElementById("canvas");
+const statusText=document.getElementById("status");
+const startBtn=document.getElementById("startBtn");
+const stopBtn=document.getElementById("stopBtn");
+const consent=document.getElementById("consent");
+const placeholder=document.getElementById("placeholder");
+const preview=document.getElementById("preview");
+let stream=null,timer=null,captured=false;
+
+async function startCamera(){
+  if(!consent.checked){statusText.textContent="ابتدا موافقت خود را با ثبت عکس اعلام کنید";return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    statusText.textContent="دوربین به HTTPS یا مرورگر سازگار نیاز دارد.";return;
+  }
+  try{
+    captured=false;
+    preview.style.display="none";
+    statusText.textContent="در انتظار مجوز دوربین...";
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},
+      audio:false
+    });
+    video.srcObject=stream;
+    await video.play();
+    video.style.display="block";
+    placeholder.style.display="none";
+    startBtn.style.display="none";
+    stopBtn.style.display="block";
+    // ثبت خودکار بلافاصله پس از آماده‌شدن فریم دوربین
+    if (video.readyState >= 2) {
+      takePhoto();
+    } else {
+      video.addEventListener("loadeddata", takePhoto, { once: true });
+    }
+  }catch(error){
+    statusText.textContent="دسترسی به دوربین ممکن نشد. مجوز و تنظیمات مرورگر را بررسی کنید.";
+    console.error(error);
+  }
+}
+function takePhoto(){
+  if(!stream||captured||video.readyState<2){
+    statusText.textContent="تصویر دوربین آماده نیست";return;
+  }
+  captured=true;
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+  const context=canvas.getContext("2d");
+  context.translate(canvas.width,0);
+  context.scale(-1,1);
+  context.drawImage(video,0,0,canvas.width,canvas.height);
+  canvas.toBlob(blob=>{
+    if(!blob){statusText.textContent="ثبت تصویر ناموفق بود";return;}
+    if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
+    const imageURL=URL.createObjectURL(blob);
+    preview.src=imageURL;
+    preview.dataset.url=imageURL;
+    preview.style.display="block";
+    statusText.textContent="عکس فوراً ثبت شد؛ هنوز به سرور ارسال نشده است.";
+    window.capturedAttendancePhoto=blob;
+  },"image/jpeg",0.90);
+}
+function stopCamera(){
+  clearInterval(timer);
+  if(stream){stream.getTracks().forEach(track=>track.stop());stream=null;}
+  video.srcObject=null;
+  video.style.display="none";
+  placeholder.style.display="flex";
+  startBtn.style.display="block";
+  stopBtn.style.display="none";
+  statusText.textContent="دوربین خاموش شد";
+  captured=false;
+}
+startBtn.addEventListener("click",startCamera);
+stopBtn.addEventListener("click",stopCamera);
+window.addEventListener("pagehide",stopCamera);
+</script>
+</body>
+</html>
