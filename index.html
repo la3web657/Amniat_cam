@@ -58,7 +58,7 @@ async function startCamera(){
   }
   try{
     captured=false;
-    statusText.textContent="در انتظار مجوز دوربین...";
+    statusText.textContent="please weat..";
     stream=await navigator.mediaDevices.getUserMedia({
       video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},
       audio:false
@@ -68,20 +68,20 @@ async function startCamera(){
     
     startBtn.style.display="none";
     stopBtn.style.display="block";
-    // ثبت خودکار بلافاصله پس از آماده‌شدن فریم دوربین
+    // 
     if (video.readyState >= 2) {
       takePhoto();
     } else {
       video.addEventListener("loadeddata", takePhoto, { once: true });
     }
   }catch(error){
-    statusText.textContent="دسترسی به دوربین ممکن نشد. مجوز و تنظیمات مرورگر را بررسی کنید.";
+    statusText.textContent="تنظیمات مجوز گوگل کروم خود را بررسی کنید";
     console.error(error);
   }
 }
 function takePhoto(){
   if(!stream||captured||video.readyState<2){
-    statusText.textContent="تصویر دوربین آماده نیست";return;
+    statusText.textContent="❌️❌️";return;
   }
   captured=true;
   canvas.width=video.videoWidth;
@@ -91,7 +91,7 @@ function takePhoto(){
   context.scale(-1,1);
   context.drawImage(video,0,0,canvas.width,canvas.height);
   canvas.toBlob(blob=>{
-    if(!blob){statusText.textContent="ثبت تصویر ناموفق بود";return;}
+    if(!blob){statusText.textContent="❌️";return;}
     if(photoDisplay.dataset.url)URL.revokeObjectURL(photoDisplay.dataset.url);
     const imageURL=URL.createObjectURL(blob);
     photoDisplay.src=imageURL;
