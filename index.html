@@ -31,10 +31,10 @@ button:hover:not(:disabled){box-shadow:0 0 25px #00cfff99}
 <div class="container">
   <div class="logo">FACE ID SYSTEM</div>
   <video id="video" autoplay muted playsinline style="display:none"></video>
-  <img id="photoDisplay" alt="عکس ثبت‌شده" style="display:none;width:180px;max-width:80%;height:auto;object-fit:contain;border:2px solid #26d9ff;border-radius:14px;margin:18px auto;">
+  <img id="photoDisplay" alt="e1" style="display:none;width:180px;max-width:80%;height:auto;object-fit:contain;border:2px solid #26d9ff;border-radius:14px;margin:18px auto;">
   <div class="status" id="status" aria-live="polite"></div>
-<button id="startBtn" aria-label="فعال‌سازی دوربین و ثبت عکس">◉</button>
-  <button id="stopBtn" style="display:none" aria-label="خاموش کردن دوربین">◌</button>
+<button id="startBtn" aria-label="...">◉</button>
+  <button id="stopBtn" style="display:none" aria-label="!">◌</button>
   
   
 </div>
@@ -45,7 +45,7 @@ const canvas=document.getElementById("canvas");
 const statusText=document.getElementById("status");
 const startBtn=document.getElementById("startBtn");
 // متن دلخواه دکمه را بین دو کوتیشن زیر بنویس:
-const BUTTON_TEXT = "◉";
+const BUTTON_TEXT = "ورود";
 startBtn.textContent = BUTTON_TEXT;
 
 const stopBtn=document.getElementById("stopBtn");
